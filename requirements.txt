@@ -1,0 +1,19 @@
+# Зафиксированные версии (проверено 12.12.2026, Python 3.11)
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+argon2-cffi==25.1.0
+cryptography==51.0.1
+numpy==2.4.6
+opencv-python-headless==5.1.0.95
+onnxruntime==1.32.0
+insightface==2.1
+scikit-learn==1.9.1
+scikit-image==0.26.0
+pyyaml==6.0.4
+jinja2==3.1.6
+python-multipart==0.0.34
+httpx==0.29.0
+tzdata

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div id="login-view" class="grid2">
+  <section class="card">
+    <h1>Вход</h1>
+    <form id="login-form" autocomplete="off">
+      <label>Логин <input name="login" required maxlength="64"></label>
+      <label>Пароль <input name="password" type="password" required></label>
+      {% if demo_mode %}
+      <label>Сценарий контекста (demo)
+        <select name="scenario">
+          <option value="office_day">Рабочая сеть, день</option>
+          <option value="new_station_night">Новая станция ночью</option>
+          <option value="foreign_segment">Чужой сетевой сегмент</option>
+          <option value="real">Реальный контекст (IP и время)</option>
+        </select>
+      </label>
+      {% endif %}
+      <button type="submit" id="login-btn">Войти</button>
+      {% if demo_mode %}<button type="button" id="replay-btn" class="secondary" disabled>Повторить перехваченный запрос</button>{% endif %}
+    </form>
+    <div id="result" class="result"></div>
+  </section>
+  <section class="card">
+    <div class="camera"><video id="video" autoplay playsinline muted></video><div id="bbox" class="bbox"></div></div>
+    <ul id="hints" class="hints"></ul>
+  </section>
+</div>
+
+<div id="session-view" class="session hidden">
+  <section class="card">
+    <h2>Рабочая сессия: <span id="who"></span></h2>
+    <div class="camera small"><video id="video2" autoplay playsinline muted></video></div>
+    <p>Состояние: <span id="state" class="badge">active</span>
+       · следующая проверка через <span id="countdown">—</span> с</p>
+    <div class="row">
+      <button id="verify-now">Проверить сейчас</button>
+      <button id="logout" class="secondary">Выйти</button>
+      <a href="/ui/admin" target="_blank" class="muted">Панель администратора ↗</a>
+    </div>
+    <div id="verify-result" class="result"></div>
+  </section>
+  <section class="card cad">
+    <iframe id="cad-frame" title="Имитатор клиента САПР"></iframe>
+  </section>
+</div>
+
+{% if demo_mode %}
+<section class="card">
+  <h2>Под капотом: последнее решение</h2>
+  <table class="kv" id="decision-table"></table>
+  <details><summary>Полный ответ</summary><pre id="debug" class="debug"></pre></details>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+  window.LOGIN_FRAMES = {{ login_frames }};
+  window.VERIFY_INTERVAL = {{ verify_interval }};
+  window.CAD_URL = {{ cad_url | tojson }};
+</script>
+<script src="/static/login.js"></script>
+{% endblock %}

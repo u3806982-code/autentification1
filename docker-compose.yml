@@ -1,0 +1,52 @@
+# Демонстрационный стенд: сервис аутентификации, PostgreSQL, имитатор клиента САПР.
+# Секреты берутся из файла .env (см. .env.example и scripts/init-env.ps1).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: auth
+      POSTGRES_USER: auth
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth -d auth"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  auth:
+    build: .
+    image: auth-service:1.0
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://auth:${POSTGRES_PASSWORD}@db:5432/auth
+      TEMPLATE_KEY: ${TEMPLATE_KEY:?set TEMPLATE_KEY in .env}
+      CAD_CLIENT_SECRET: ${CAD_CLIENT_SECRET:?set CAD_CLIENT_SECRET in .env}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      BOOTSTRAP_ADMIN_LOGIN: ${BOOTSTRAP_ADMIN_LOGIN:-admin}
+      CAD_PUBLIC_URL: http://localhost:8100
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  cad:
+    image: auth-service:1.0
+    depends_on:
+      auth:
+        condition: service_healthy
+    command: ["uvicorn", "cad_stub.app:app", "--host", "0.0.0.0", "--port", "8100"]
+    environment:
+      AUTH_INTERNAL_URL: http://auth:8000
+      CAD_CLIENT_SECRET: ${CAD_CLIENT_SECRET}
+    ports:
+      - "8100:8100"
+
+volumes:
+  pgdata:

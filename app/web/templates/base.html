@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Сервис аутентификации{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-demo="{{ 'true' if demo_mode else 'false' }}">
+  <header class="topbar">
+    <a class="brand" href="/">Сервис 2FA для САПР</a>
+    <nav>
+      <a href="/ui/enroll">Регистрация</a>
+      <a href="/ui/login">Вход</a>
+      <a href="/ui/admin">Администратор</a>
+    </nav>
+    {% if demo_mode %}<span class="badge warn">DEMO-режим</span>{% endif %}
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <script src="/static/common.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Администратор{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Администратор</h1>
+  <p id="admin-status" class="muted">Войдите на странице «Вход» под учётной записью администратора, затем откройте эту страницу в той же вкладке.</p>
+</section>
+<section class="card">
+  <h2>Сессии</h2>
+  <table id="sessions" class="grid"></table>
+</section>
+<section class="card">
+  <h2>Журнал событий <span id="chain" class="badge"></span></h2>
+  <table id="audit" class="grid"></table>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/admin.js"></script>{% endblock %}

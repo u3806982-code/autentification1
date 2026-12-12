@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<div class="grid2">
+  <section class="card">
+    <h1>Регистрация</h1>
+    <form id="enroll-form" autocomplete="off">
+      <label>Логин <input name="login" required minlength="3" maxlength="64" pattern="[A-Za-z0-9._\-]+"></label>
+      <label>Пароль <input name="password" type="password" required minlength="8"></label>
+      <p class="muted">Будет снято {{ enroll_frames }} кадров. Медленно поворачивайте голову в пределах 10–15°.</p>
+      <button type="submit" id="enroll-btn">Снять кадры и зарегистрироваться</button>
+    </form>
+    <div id="result" class="result"></div>
+  </section>
+  <section class="card">
+    <div class="camera"><video id="video" autoplay playsinline muted></video><div id="bbox" class="bbox"></div></div>
+    <ul id="hints" class="hints"></ul>
+    <pre id="metrics" class="metrics"></pre>
+  </section>
+</div>
+{% if demo_mode %}<section class="card"><h2>Под капотом</h2><pre id="debug" class="debug"></pre></section>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>window.ENROLL_FRAMES = {{ enroll_frames }};</script>
+<script src="/static/enroll.js"></script>
+{% endblock %}

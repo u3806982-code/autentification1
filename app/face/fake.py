@@ -4,7 +4,8 @@
   * пиксель (0,0) канал R  — идентификатор личности (1..250), 0 — лица нет;
   * пиксель (0,0) канал G  — оценка живости * 250;
   * пиксель (0,0) канал B  — число лиц (по умолчанию 1);
-  * пиксель (0,1) канал R  — "шум" эмбеддинга (0..250), сдвигает вектор.
+  * пиксель (0,8) канал R  — "шум" эмбеддинга (0..250): вектор смещается на
+    a*u, a = шум/50, u — единичный случайный вектор; s ~ 1/sqrt(1+a^2).
 Остальная площадь — текстура для фильтра качества и проверки движения.
 """
 
@@ -48,11 +49,11 @@ class FakeFaceEngine:
 
     def embed(self, img: np.ndarray, face: DetectedFace) -> np.ndarray:
         identity = int(img[0, 0, 2])
-        noise = int(img[0, 1, 2])
+        noise = int(img[0, 8, 2])
         v = identity_vector(identity)
         if noise:
-            rng = np.random.default_rng(noise)
-            v = v + (noise / 250.0) * rng.standard_normal(512).astype(np.float32)
+            u = np.random.default_rng(noise).standard_normal(512).astype(np.float32)
+            v = v + (noise / 50.0) * u / np.linalg.norm(u)
         return (v / np.linalg.norm(v)).astype(np.float32)
 
     def live_score(self, img: np.ndarray, face: DetectedFace) -> float | None:
