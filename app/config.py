@@ -73,6 +73,7 @@ class FramesParams(BaseModel):
     frames_min: int = Field(ge=1)
     frames_max: int = Field(ge=1)
     min_motion: float = 0.0
+    embed_frames: int = Field(default=2, ge=1)
 
 
 class QualityParams(BaseModel):
@@ -132,6 +133,7 @@ class Settings(BaseModel):
     face_engine: str = "insightface"   # insightface | fake (только тесты)
     liveness_mode: str = "model"       # model | stub
     liveness_stub_value: float = 1.0
+    biometric_workers: int = 2           # одновременно обрабатываемых серий кадров
     model_root: str = "~/.insightface"
     trust_proxy_headers: bool = False
 
@@ -167,6 +169,7 @@ def load_settings() -> Settings:
         face_engine=os.environ.get("FACE_ENGINE", "insightface"),
         liveness_mode=os.environ.get("LIVENESS_MODE", "model"),
         liveness_stub_value=float(os.environ.get("LIVENESS_STUB_VALUE", "1.0")),
+        biometric_workers=int(os.environ.get("BIOMETRIC_WORKERS", "2")),
         model_root=os.environ.get("MODEL_ROOT", "~/.insightface"),
         trust_proxy_headers=_env_bool("TRUST_PROXY_HEADERS"),
     )

@@ -36,7 +36,7 @@ class SeriesResult:
 
     @property
     def accepted(self) -> int:
-        return len(self.embeddings)
+        return sum(1 for f in self.frames if f.accepted)
 
     def query_embedding(self) -> np.ndarray:
         return l2_normalize(np.mean(np.stack(self.embeddings), axis=0))
@@ -72,12 +72,14 @@ def process_series(
     min_accepted: int,
     min_motion: float,
     liveness_stub: StubLiveness | None = None,
+    embed_max: int | None = None,
 ) -> SeriesResult:
     res = SeriesResult(reason=Reason.OK)
     t_total = time.perf_counter()
     live_scores: list[float | None] = []
     face_crops: list[np.ndarray] = []
     reasons_seen: list[Reason] = []
+    candidates: list = []
 
     for i, img in enumerate(frames):
         fr = FrameResult(index=i, faces=0)
@@ -108,15 +110,21 @@ def process_series(
         t = time.perf_counter()
         fr.live_score = liveness_stub.value if liveness_stub else engine.live_score(img, face)
         _acc(res.timings_ms, "liveness", time.perf_counter() - t)
-        t = time.perf_counter()
-        fr.embedding = engine.embed(img, face)
-        _acc(res.timings_ms, "embed", time.perf_counter() - t)
         fr.accepted = True
         live_scores.append(fr.live_score)
-        res.embeddings.append(fr.embedding)
+        candidates.append((face.det_score, i, img, face))
         x1, y1, x2, y2 = (int(max(0, v)) for v in face.bbox[:4])
         gray = img[y1:y2, x1:x2].mean(axis=2) if y2 > y1 and x2 > x1 else img.mean(axis=2)
         face_crops.append(np.asarray(_resize(gray), dtype=np.uint8))
+
+    # Эмбеддинг — самый дорогой этап: считаем его только для лучших кадров.
+    chosen = sorted(candidates, key=lambda c: -c[0])[: embed_max or len(candidates)]
+    for _, i, img, face in sorted(chosen, key=lambda c: c[1]):
+        t = time.perf_counter()
+        emb = engine.embed(img, face)
+        _acc(res.timings_ms, "embed", time.perf_counter() - t)
+        res.frames[i].embedding = emb
+        res.embeddings.append(emb)
 
     res.motion = series_motion(face_crops) if face_crops else 0.0
     res.s_live = aggregate_liveness(live_scores, res.motion, min_motion)

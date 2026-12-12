@@ -5,7 +5,7 @@
 model:
   name: buffalo_l              # InsightFace: SCRFD det_10g + ArcFace w600k_r50
   version: buffalo_l-w600k_r50 # пишется в шаблон; разные версии не сравниваются
-  det_size: 640                # входное разрешение детектора, px
+  det_size: 320                # вход детектора, px: 4x быстрее 640 при лице >= 80 px в кадре 640x480
 
 decision:
   tau0: 0.40        # базовый порог сходства; заменить значением из eval/e1 (FAR <= 1e-5)
@@ -37,6 +37,7 @@ login:
   frames_min: 3
   frames_max: 5
   min_motion: 0.5               # средняя разность кадров (0..255) ниже порога -> серия статична
+  embed_frames: 2               # эмбеддинг строится по 2 лучшим кадрам (живость — по всем)
 
 quality:                        # пороги подбираются на этапе 2 (assumption)
   det_score_min: 0.60

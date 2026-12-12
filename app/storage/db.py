@@ -9,6 +9,8 @@ from .models import Base
 
 def make_engine(url: str) -> Engine:
     kwargs: dict = {"future": True, "pool_pre_ping": True}
+    if not url.startswith("sqlite"):
+        kwargs.update(pool_size=10, max_overflow=20, pool_timeout=30)
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
     engine = create_engine(url, **kwargs)

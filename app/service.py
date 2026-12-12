@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import hmac
+import threading
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -96,6 +97,7 @@ class AuthService:
         self.tz = ZoneInfo(params.risk.timezone)
         self.weights = RiskWeightsT(**params.risk.weights.model_dump())
         self.stub = StubLiveness(settings.liveness_stub_value) if settings.liveness_mode == "stub" else None
+        self._bio_slots = threading.BoundedSemaphore(settings.biometric_workers)
 
     # ------------------------------------------------------------ контекст
 
@@ -123,15 +125,19 @@ class AuthService:
         except FrameDecodeError:
             return None
 
-    def _series(self, frames: list[np.ndarray], min_accepted: int) -> SeriesResult:
-        return process_series(
-            self.engine,
-            frames,
-            self.p,
-            min_accepted=min_accepted,
-            min_motion=self.p.login.min_motion,
-            liveness_stub=self.stub,
-        )
+    def _series(self, frames: list[np.ndarray], min_accepted: int, embed_max: int) -> SeriesResult:
+        # Ограничение числа одновременно обрабатываемых серий: конвейер
+        # упирается в CPU, без очереди параллельные запросы мешают друг другу.
+        with self._bio_slots:
+            return process_series(
+                self.engine,
+                frames,
+                self.p,
+                min_accepted=min_accepted,
+                min_motion=self.p.login.min_motion,
+                liveness_stub=self.stub,
+                embed_max=embed_max,
+            )
 
     # ------------------------------------------------------------ nonce / качество
 
@@ -188,7 +194,8 @@ class AuthService:
         if frames is None:
             return deny(Reason.BAD_REQUEST, ["Нужно от {} до {} кадров".format(self.p.enroll.frames_min, self.p.enroll.frames_max)])
 
-        series = self._series(frames, self.p.enroll.frames_min)
+        db.commit()  # nonce погашен; соединение с БД не удерживается на время биометрии
+        series = self._series(frames, self.p.enroll.frames_min, embed_max=self.p.enroll.frames_max)
         dbg = {"series": series.summary(), "s_live": round(series.s_live, 4)}
         if series.reason != Reason.OK:
             return deny(series.reason, series.hints, **dbg)
@@ -303,7 +310,8 @@ class AuthService:
         e_ref, tpl_reason = self._load_template(user)
         if e_ref is None:
             return finish(tpl_reason)
-        series = self._series(frames, 1)
+        db.commit()  # nonce погашен; соединение с БД не удерживается на время биометрии
+        series = self._series(frames, 1, embed_max=p.login.embed_frames)
         extra = {"series": series.summary()}
         if series.reason not in (Reason.OK, Reason.STATIC_SERIES):
             return finish(series.reason, hints=series.hints, extra=extra)
@@ -369,7 +377,9 @@ class AuthService:
         frames = self._decode(frames_b64, 1, self.p.login.frames_max)
         if frames is None:
             return done(Reason.BAD_REQUEST, row.state)
-        series = self._series(frames, 1)
+        e_ref, tpl_reason = self._load_template(user)
+        db.commit()  # соединение с БД не удерживается на время биометрии
+        series = self._series(frames, 1, embed_max=self.p.login.embed_frames)
         if series.reason == Reason.NO_FACE:
             # Пользователь отошёл: сессия ждёт повторной проверки.
             row.state, row.state_reason = "suspended", "FACE_ABSENT"
@@ -377,7 +387,6 @@ class AuthService:
         if series.reason in (Reason.QUALITY_LOW, Reason.MULTIPLE_FACES):
             # Состояние не меняется, но и last_verified не продлевается.
             return done(series.reason, row.state, series=series.summary(), hints=series.hints)
-        e_ref, tpl_reason = self._load_template(user)
         if e_ref is None:
             row.state, row.state_reason = "revoked", tpl_reason.value
             return done(tpl_reason, row.state)
