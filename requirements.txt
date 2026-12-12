@@ -9,7 +9,12 @@ cryptography==51.0.1
 numpy==2.4.6
 opencv-python-headless==5.1.0.95
 onnxruntime==1.32.0
-insightface==2.1
+# insightface ставится отдельно с --no-deps (см. Dockerfile): иначе он тянет
+# opencv-python с GUI-зависимостями (libGL), нам достаточно headless-сборки.
+onnx==1.23.2
+scipy==1.17.1
+requests==2.34.2
+tqdm==4.70.1
 scikit-learn==1.9.1
 scikit-image==0.26.0
 pyyaml==6.0.4

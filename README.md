@@ -73,14 +73,14 @@ scripts/         init-env, загрузка моделей, smoke_real.py (ск�
 ## Тесты
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt && pip install --no-deps insightface==2.1
 pytest -q                     # 56 тестов, без нейросети (детерминированный движок app/face/fake.py)
 python scripts/smoke_real.py --secret <CAD_CLIENT_SECRET>   # против запущенного сервиса, реальная модель
 ```
 
 ## Эксперименты
 
-Запускаются на машине с Python 3.11 (`pip install -r requirements-dev.txt`) или внутри контейнера.
+Запускаются на машине с Python 3.11 (`pip install -r requirements-dev.txt && pip install --no-deps insightface==2.1`) или внутри контейнера.
 
 | | Команда | Результат |
 | --- | --- | --- |
