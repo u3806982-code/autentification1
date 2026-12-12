@@ -14,6 +14,8 @@
 
 ## Быстрый старт (Windows, ноутбук без GPU)
 
+Подробная пошаговая инструкция для новичков: [docs/ЗАПУСК.md](docs/ЗАПУСК.md).
+
 Нужны [Docker Desktop](https://www.docker.com/products/docker-desktop/) (WSL2) и Git. Браузер — Chrome или Edge.
 
 ```powershell
