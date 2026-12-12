@@ -1,0 +1,63 @@
+# Единый файл параметров решающего правила и политик.
+# Каждое число здесь должно совпадать с таблицей параметров в тексте работы.
+# Значения с пометкой "assumption" — стартовые, подлежат уточнению экспериментом.
+
+model:
+  name: buffalo_l              # InsightFace: SCRFD det_10g + ArcFace w600k_r50
+  version: buffalo_l-w600k_r50 # пишется в шаблон; разные версии не сравниваются
+  det_size: 640                # входное разрешение детектора, px
+
+decision:
+  tau0: 0.40        # базовый порог сходства; заменить значением из eval/e1 (FAR <= 1e-5)
+  k: 0.20           # коэффициент ужесточения: tau = min(tau0 + k*r, tau_max) (assumption)
+  tau_max: 0.95     # верхний предел порога
+  s_min: 0.50       # порог живости (assumption, APCER/BPCER не измерены)
+
+risk:
+  weights:
+    ip: 0.4         # новый IP-сегмент / новая станция
+    time: 0.2       # нетипичное время
+    behavior: 0.4   # вход: неудачи + аномалия IsolationForest; сессия: время с последней проверки
+  cold_start_n: 5   # меньше N успешных входов в истории -> аномальная составляющая выключена (assumption)
+  work_hours: [8, 20]           # рабочие часы по политике предприятия, [начало, конец)
+  timezone: Europe/Moscow       # часовой пояс предприятия для r_t (assumption)
+  allowed_networks:             # жёсткое правило: адрес вне сегментов -> отказ
+    - 127.0.0.0/8
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+  ip_segment_prefix: 24         # сравнение адресов по сегменту /24
+  failure_window_hours: 24      # окно подсчёта неудачных попыток для r_beh
+
+enroll:
+  frames_min: 5
+  frames_max: 10
+
+login:
+  frames_min: 3
+  frames_max: 5
+  min_motion: 0.5               # средняя разность кадров (0..255) ниже порога -> серия статична
+
+quality:                        # пороги подбираются на этапе 2 (assumption)
+  det_score_min: 0.60
+  face_size_min_px: 80
+  sharpness_min: 40.0           # дисперсия лапласиана на кропе лица 112x112
+  brightness_min: 50
+  brightness_max: 210
+  yaw_max: 0.35                 # отклонение носа от середины глаз, доли межглазного расстояния
+  pitch_min: 0.35               # отношение (нос - глаза) / (рот - глаза)
+  pitch_max: 0.75
+
+session:
+  ttl_seconds: 900              # срок жизни токена (assumption)
+  verify_interval_seconds: 60   # интервал перепроверки, demo (assumption)
+  verify_grace_factor: 2.5      # пропуск перепроверки дольше interval*factor -> introspect=false
+  t_max_seconds: 600            # T_max для r_beh в сессии
+
+security:
+  nonce_ttl_seconds: 30
+  lockout_threshold: 5          # неудачных попыток до блокировки
+  lockout_base_seconds: 1       # задержка удваивается с каждой неудачей сверх порога
+  lockout_max_seconds: 900
+  password_min_length: 8
+  max_frame_bytes: 2000000

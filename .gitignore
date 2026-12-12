@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+.env
+eval/data/
+eval/results/*.npz
+models/
+.venv/
+venv/
